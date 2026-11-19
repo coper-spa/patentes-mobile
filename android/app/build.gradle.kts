@@ -30,6 +30,12 @@ android {
         versionName = flutter.versionName
     }
 
+    // geolocator incluye un servicio de ubicación en segundo plano opcional;
+    // esta app solo solicita ubicación puntual y no publica notificaciones.
+    lint {
+        disable += "NotificationPermission"
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

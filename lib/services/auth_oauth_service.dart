@@ -150,24 +150,35 @@ class AuthOAuthService {
     String expectedState,
   ) async {
     final initialUri = await _appLinks.getInitialLink();
-    if (_isCallbackUri(initialUri)) {
-      return _extractCodeOrThrow(initialUri!, expectedState);
+    if (initialUri != null &&
+        _isCallbackUri(initialUri) &&
+        initialUri.queryParameters['state'] == expectedState) {
+      return _extractCodeOrThrow(initialUri, expectedState);
     }
 
     final completer = Completer<String>();
     late final StreamSubscription<Uri?> sub;
     sub = _appLinks.uriLinkStream.listen(
       (uri) {
-        if (uri == null) {
-          return;
-        }
-
         if (!_isCallbackUri(uri)) {
           return;
         }
 
-        if (!completer.isCompleted) {
-          completer.complete(_extractCodeOrThrow(uri, expectedState));
+        // Ignora callbacks reenviados por Android (por ejemplo, el enlace
+        // inicial de una ejecucion anterior) que no pertenecen a este flujo.
+        if (uri.queryParameters['state'] != expectedState) {
+          return;
+        }
+
+        try {
+          final code = _extractCodeOrThrow(uri, expectedState);
+          if (!completer.isCompleted) {
+            completer.complete(code);
+          }
+        } catch (error, stackTrace) {
+          if (!completer.isCompleted) {
+            completer.completeError(error, stackTrace);
+          }
         }
       },
       onError: (Object error, StackTrace stackTrace) {
@@ -207,7 +218,9 @@ class AuthOAuthService {
     }
 
     final redirect = Uri.parse(config.redirectUri);
-    return uri.scheme == redirect.scheme && uri.host == redirect.host;
+    return uri.scheme == redirect.scheme &&
+        uri.host == redirect.host &&
+        uri.path == redirect.path;
   }
 
   String _extractCodeOrThrow(Uri uri, String expectedState) {
