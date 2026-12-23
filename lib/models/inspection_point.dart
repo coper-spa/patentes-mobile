@@ -1,4 +1,5 @@
 import 'inspection_visit.dart';
+import 'json_utils.dart';
 
 class InspectionPoint {
   const InspectionPoint({
@@ -46,40 +47,21 @@ class InspectionPoint {
   final List<InspectionVisit> visitHistory;
 
   factory InspectionPoint.fromJson(Map<String, dynamic> json) {
-    final source = _unwrapDataObject(json);
+    final source = unwrapData(json);
 
-    final historyRaw = source['visit_history'] ?? source['management_logs'];
-    final history = _asMapList(historyRaw)
-      .map(InspectionVisit.fromJson)
-      .toList(growable: false);
+    final history = mapList(source['visit_history'] ?? source['management_logs'])
+        .map(InspectionVisit.fromJson)
+        .toList(growable: false);
 
-    final patentArrear = source['patent_arrear'] is Map<String, dynamic>
-        ? source['patent_arrear'] as Map<String, dynamic>
-        : <String, dynamic>{};
-    final patent = patentArrear['patent'] is Map<String, dynamic>
-        ? patentArrear['patent'] as Map<String, dynamic>
-        : <String, dynamic>{};
-    final patente = patentArrear['patente'] is Map<String, dynamic>
-      ? patentArrear['patente'] as Map<String, dynamic>
-      : <String, dynamic>{};
-    final geolocation = source['geolocation'] is Map<String, dynamic>
-        ? source['geolocation'] as Map<String, dynamic>
-        : <String, dynamic>{};
-    final patentGeolocation = patent['geolocation'] is Map<String, dynamic>
-        ? patent['geolocation'] as Map<String, dynamic>
-        : <String, dynamic>{};
-    final patentLocation = patent['location'] is Map<String, dynamic>
-        ? patent['location'] as Map<String, dynamic>
-        : <String, dynamic>{};
-    final contribuyente = source['contribuyente'] is Map<String, dynamic>
-        ? source['contribuyente'] as Map<String, dynamic>
-        : <String, dynamic>{};
-    final visitable = source['visitable'] is Map<String, dynamic>
-        ? source['visitable'] as Map<String, dynamic>
-        : <String, dynamic>{};
-    final visitState = source['visit_state'] is Map<String, dynamic>
-      ? source['visit_state'] as Map<String, dynamic>
-      : <String, dynamic>{};
+    final patentArrear = asMap(source['patent_arrear']);
+    final patent = asMap(patentArrear['patent']);
+    final patente = asMap(patentArrear['patente']);
+    final geolocation = asMap(source['geolocation']);
+    final patentGeolocation = asMap(patent['geolocation']);
+    final patentLocation = asMap(patent['location']);
+    final contribuyente = asMap(source['contribuyente']);
+    final visitable = asMap(source['visitable']);
+    final visitState = asMap(source['visit_state']);
 
     final coordinates = _extractCoordinates(
       source: source,
@@ -98,22 +80,22 @@ class InspectionPoint {
           (source['patent_arrear_id'] ?? patentArrear['id'] ?? '').toString(),
       visitableType: (source['visitable_type'] ?? '').toString(),
       visitableId: (source['visitable_id'] ?? '').toString(),
-      contribuyenteId: _toText(
+      contribuyenteId: text(
         source['contribuyente_id'] ??
             contribuyente['id'] ??
             ((source['visitable_type'] ?? '').toString().contains('Contribuyente')
                 ? source['visitable_id']
                 : null),
       ),
-      patentId: _toText(
+      patentId: text(
         source['patent_id'] ??
             patent['id'] ??
             ((source['visitable_type'] ?? '').toString().contains('Patent')
                 ? source['visitable_id']
                 : null),
       ),
-      sequence: _toInt(source['sequence']) ?? _toInt(source['stop_order']) ?? 0,
-      businessName: _toText(
+      sequence: toInt(source['sequence']) ?? toInt(source['stop_order']) ?? 0,
+      businessName: text(
         source['business_name'] ??
             source['patent_name'] ??
             source['name'] ??
@@ -125,7 +107,7 @@ class InspectionPoint {
             contribuyente['name'] ??
             visitable['name'],
       ),
-      address: _toText(
+      address: text(
         source['address'] ??
             source['visit_address_snapshot'] ??
             patentArrear['address'] ??
@@ -133,10 +115,10 @@ class InspectionPoint {
             contribuyente['address'] ??
             visitable['address'],
       ),
-      visitReasonLabel: _toText(
+      visitReasonLabel: text(
         source['visit_reason_label'],
       ),
-      inspectionType: _toText(
+      inspectionType: text(
         source['visit_reason_label'] ??
             source['inspection_type'] ??
             patentArrear['patent_type'] ??
@@ -152,25 +134,26 @@ class InspectionPoint {
             source['visit_scope'] ??
             source['visit_source'],
       ),
-      contribuyenteRut: _toText(contribuyente['rut'] ?? source['contribuyente_rut']),
-      patentRol: _toText(
+      contribuyenteRut: text(contribuyente['rut'] ?? source['contribuyente_rut']),
+      patentRol: text(
         patent['rol'] ??
             patente['rol'] ??
             source['patent_rol'] ??
             source['rol_patente'],
       ),
-      status: (source['status'] ??
+      status: text(
+        source['status'] ??
             source['assignment_status'] ??
-          patentArrear['current_status'] ??
-          '') as String,
-      visitStateId: _toText(source['visit_state_id'] ?? visitState['id']),
-      visitStateName: _toText(
+            patentArrear['current_status'],
+      ),
+      visitStateId: text(source['visit_state_id'] ?? visitState['id']),
+      visitStateName: text(
         source['visit_state_name'] ??
         visitState['name'] ??
         visitState['label'] ??
         source['visit_result_code'],
       ),
-      visitResultCode: _toText(source['visit_result_code']),
+      visitResultCode: text(source['visit_result_code']),
       latitude: coordinates.$1,
       longitude: coordinates.$2,
       visitHistory: history,
@@ -188,52 +171,52 @@ class InspectionPoint {
     required Map<String, dynamic> visitable,
   }) {
     final lat =
-            _toDouble(source['visit_latitude']) ??
-        _toDouble(source['latitude']) ??
-        _toDouble(source['lat']) ??
-        _toDouble(geolocation['lat']) ??
-        _toDouble(geolocation['latitude']) ??
+            toDouble(source['visit_latitude']) ??
+        toDouble(source['latitude']) ??
+        toDouble(source['lat']) ??
+        toDouble(geolocation['lat']) ??
+        toDouble(geolocation['latitude']) ??
         _extractLatFromCoordinates(geolocation['coordinates']) ??
-        _toDouble(contribuyente['latitude']) ??
-        _toDouble(contribuyente['lat']) ??
-        _toDouble(visitable['latitude']) ??
-        _toDouble(visitable['lat']) ??
-        _toDouble(patent['latitude']) ??
-        _toDouble(patent['lat']) ??
-        _toDouble(patentGeolocation['lat']) ??
-        _toDouble(patentGeolocation['latitude']) ??
+        toDouble(contribuyente['latitude']) ??
+        toDouble(contribuyente['lat']) ??
+        toDouble(visitable['latitude']) ??
+        toDouble(visitable['lat']) ??
+        toDouble(patent['latitude']) ??
+        toDouble(patent['lat']) ??
+        toDouble(patentGeolocation['lat']) ??
+        toDouble(patentGeolocation['latitude']) ??
         _extractLatFromCoordinates(patentGeolocation['coordinates']) ??
-        _toDouble(patentLocation['lat']) ??
-        _toDouble(patentLocation['latitude']) ??
+        toDouble(patentLocation['lat']) ??
+        toDouble(patentLocation['latitude']) ??
         _extractLatFromCoordinates(patentLocation['coordinates']) ??
-        _toDouble(patentArrear['latitude']) ??
+        toDouble(patentArrear['latitude']) ??
         0;
 
     final lng =
-          _toDouble(source['visit_longitude']) ??
-        _toDouble(source['longitude']) ??
-        _toDouble(source['lng']) ??
-        _toDouble(source['lon']) ??
-        _toDouble(geolocation['lng']) ??
-        _toDouble(geolocation['longitude']) ??
-        _toDouble(geolocation['lon']) ??
+          toDouble(source['visit_longitude']) ??
+        toDouble(source['longitude']) ??
+        toDouble(source['lng']) ??
+        toDouble(source['lon']) ??
+        toDouble(geolocation['lng']) ??
+        toDouble(geolocation['longitude']) ??
+        toDouble(geolocation['lon']) ??
         _extractLngFromCoordinates(geolocation['coordinates']) ??
-        _toDouble(contribuyente['longitude']) ??
-        _toDouble(contribuyente['lng']) ??
-        _toDouble(contribuyente['lon']) ??
-        _toDouble(visitable['longitude']) ??
-        _toDouble(visitable['lng']) ??
-        _toDouble(visitable['lon']) ??
-        _toDouble(patent['longitude']) ??
-        _toDouble(patent['lng']) ??
-        _toDouble(patent['lon']) ??
-        _toDouble(patentGeolocation['lng']) ??
-        _toDouble(patentGeolocation['longitude']) ??
+        toDouble(contribuyente['longitude']) ??
+        toDouble(contribuyente['lng']) ??
+        toDouble(contribuyente['lon']) ??
+        toDouble(visitable['longitude']) ??
+        toDouble(visitable['lng']) ??
+        toDouble(visitable['lon']) ??
+        toDouble(patent['longitude']) ??
+        toDouble(patent['lng']) ??
+        toDouble(patent['lon']) ??
+        toDouble(patentGeolocation['lng']) ??
+        toDouble(patentGeolocation['longitude']) ??
         _extractLngFromCoordinates(patentGeolocation['coordinates']) ??
-        _toDouble(patentLocation['lng']) ??
-        _toDouble(patentLocation['longitude']) ??
+        toDouble(patentLocation['lng']) ??
+        toDouble(patentLocation['longitude']) ??
         _extractLngFromCoordinates(patentLocation['coordinates']) ??
-        _toDouble(patentArrear['longitude']) ??
+        toDouble(patentArrear['longitude']) ??
         0;
 
     return (lat, lng);
@@ -241,7 +224,7 @@ class InspectionPoint {
 
   static double? _extractLatFromCoordinates(Object? value) {
     if (value is List<dynamic> && value.length >= 2) {
-      return _toDouble(value[1]);
+      return toDouble(value[1]);
     }
 
     return null;
@@ -249,80 +232,9 @@ class InspectionPoint {
 
   static double? _extractLngFromCoordinates(Object? value) {
     if (value is List<dynamic> && value.isNotEmpty) {
-      return _toDouble(value[0]);
+      return toDouble(value[0]);
     }
 
     return null;
-  }
-
-  static String _toText(Object? value) {
-    if (value == null) {
-      return '';
-    }
-
-    return value.toString();
-  }
-
-  static Map<String, dynamic> _unwrapDataObject(Map<String, dynamic> json) {
-    final data = json['data'];
-    if (data is Map<String, dynamic>) {
-      return data;
-    }
-    return json;
-  }
-
-  static List<Map<String, dynamic>> _asMapList(Object? value) {
-    if (value is List<dynamic>) {
-      return value.whereType<Map<String, dynamic>>().toList(growable: false);
-    }
-
-    if (value is Map<String, dynamic>) {
-      final nested = value['data'];
-      if (nested is List<dynamic>) {
-        return nested
-            .whereType<Map<String, dynamic>>()
-            .toList(growable: false);
-      }
-    }
-
-    return <Map<String, dynamic>>[];
-  }
-
-  static int? _toInt(Object? value) {
-    if (value == null) {
-      return null;
-    }
-
-    if (value is int) {
-      return value;
-    }
-
-    if (value is num) {
-      return value.toInt();
-    }
-
-    return int.tryParse(value.toString());
-  }
-
-  static double? _toDouble(Object? value) {
-    if (value == null) {
-      return null;
-    }
-
-    if (value is double) {
-      return value;
-    }
-
-    if (value is num) {
-      return value.toDouble();
-    }
-
-    final asText = value.toString().trim();
-    if (asText.isEmpty) {
-      return null;
-    }
-
-    final normalized = asText.replaceAll(',', '.');
-    return double.tryParse(normalized);
   }
 }

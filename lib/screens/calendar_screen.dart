@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../providers/calendar_provider.dart';
+import '../providers/route_map_provider.dart';
 import '../widgets/app_hamburger_drawer.dart';
 import '../widgets/error_state.dart';
 import '../widgets/loading_state.dart';
@@ -14,7 +15,8 @@ class CalendarScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(calendarProvider);
+    final day = ref.watch(calendarDayProvider);
+    final routeResult = ref.watch(routeMapProvider(day));
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -39,15 +41,17 @@ class CalendarScreen extends ConsumerWidget {
               startingDayOfWeek: StartingDayOfWeek.monday,
               firstDay: DateTime.utc(2020, 1, 1),
               lastDay: DateTime.utc(2100, 12, 31),
-              focusedDay: state.focusedDay,
-              selectedDayPredicate: (day) =>
-                  isSameDay(state.selectedDay, day),
+              focusedDay: day,
+              selectedDayPredicate: (selected) =>
+                  isSameDay(day, selected),
               onDaySelected: (selectedDay, focusedDay) {
                 HapticFeedback.selectionClick();
-                ref.read(calendarProvider.notifier).loadForDay(selectedDay);
+                ref.read(calendarDayProvider.notifier).state =
+                    DateUtils.dateOnly(selectedDay);
               },
               onPageChanged: (focusedDay) {
-                ref.read(calendarProvider.notifier).loadForDay(focusedDay);
+                ref.read(calendarDayProvider.notifier).state =
+                    DateUtils.dateOnly(focusedDay);
               },
               calendarStyle: CalendarStyle(
                 todayDecoration: BoxDecoration(
@@ -104,7 +108,7 @@ class CalendarScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: state.routeResult.when(
+            child: routeResult.when(
               data: (route) {
                 if (!route.hasRoute) {
                   return Center(
@@ -202,7 +206,7 @@ class CalendarScreen extends ConsumerWidget {
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) =>
-                                    RouteMapScreen(day: state.selectedDay),
+                                    RouteMapScreen(day: day),
                               ),
                             );
                           },
@@ -217,9 +221,7 @@ class CalendarScreen extends ConsumerWidget {
               loading: () => const LoadingState(),
               error: (error, stack) => ErrorState(
                 message: error.toString(),
-                onRetry: () => ref
-                    .read(calendarProvider.notifier)
-                    .loadForDay(state.selectedDay),
+                onRetry: () => ref.invalidate(routeMapProvider(day)),
               ),
             ),
           ),

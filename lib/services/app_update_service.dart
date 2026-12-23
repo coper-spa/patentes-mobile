@@ -13,28 +13,26 @@ class AppUpdateService {
   final AppConfig config;
   final http.Client httpClient;
 
+  /// Ante cualquier falla (sin red, respuesta rara) asume que no hay actualización.
   Future<AppUpdateInfo> checkForUpdate() async {
-    final packageInfo = await PackageInfo.fromPlatform();
-    final platform = _resolvePlatform();
-    final currentVersion = packageInfo.version.trim();
-    final buildNumber = packageInfo.buildNumber.trim();
-
+    final platform = Platform.isAndroid
+        ? 'android'
+        : Platform.isIOS
+            ? 'ios'
+            : null;
     if (platform == null) {
-      return AppUpdateInfo.none(
-        platform: 'unsupported',
-        currentVersion: currentVersion,
-        buildNumber: buildNumber,
-      );
+      return AppUpdateInfo.none;
     }
 
     try {
+      final packageInfo = await PackageInfo.fromPlatform();
       final endpoint = config.apiUri(config.versionCheckEndpoint);
       final uri = endpoint.replace(
         queryParameters: <String, String>{
           ...endpoint.queryParameters,
           'platform': platform,
-          'app_version': currentVersion,
-          'build_number': buildNumber,
+          'app_version': packageInfo.version.trim(),
+          'build_number': packageInfo.buildNumber.trim(),
         },
       );
 
@@ -42,45 +40,22 @@ class AppUpdateService {
         uri,
         headers: const <String, String>{'Accept': 'application/json'},
       );
-
-      if (response.statusCode < 200 || response.statusCode > 299) {
-        return AppUpdateInfo.none(
-          platform: platform,
-          currentVersion: currentVersion,
-          buildNumber: buildNumber,
-        );
-      }
-
       final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, dynamic>) {
-        return AppUpdateInfo.none(
-          platform: platform,
-          currentVersion: currentVersion,
-          buildNumber: buildNumber,
-        );
+      if (response.statusCode < 200 ||
+          response.statusCode > 299 ||
+          decoded is! Map<String, dynamic>) {
+        return AppUpdateInfo.none;
       }
 
       final payload = _platformPayload(decoded, platform);
-      final updateType = _parseUpdateType(payload['update_type']);
-
-      final info = AppUpdateInfo(
-        updateType: updateType,
-        platform: platform,
-        currentVersion: currentVersion,
-        buildNumber: buildNumber,
-        installUrl: _toText(payload['install_url']),
-        downloadUrl: _toText(payload['download_url']),
+      return AppUpdateInfo(
+        updateType: _parseUpdateType(payload['update_type']),
+        targetUrl: _toText(payload['install_url']) ?? _toText(payload['download_url']),
         title: _toText(payload['title']),
         message: _toText(payload['message']),
       );
-
-      return info;
-    } catch (e) {
-      return AppUpdateInfo.none(
-        platform: platform,
-        currentVersion: currentVersion,
-        buildNumber: buildNumber,
-      );
+    } catch (_) {
+      return AppUpdateInfo.none;
     }
   }
 
@@ -122,18 +97,6 @@ class AppUpdateService {
       default:
         return AppUpdateType.none;
     }
-  }
-
-  String? _resolvePlatform() {
-    if (Platform.isAndroid) {
-      return 'android';
-    }
-
-    if (Platform.isIOS) {
-      return 'ios';
-    }
-
-    return null;
   }
 
   String? _toText(Object? value) {

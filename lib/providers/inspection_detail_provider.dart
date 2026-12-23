@@ -38,10 +38,6 @@ typedef LocationManagementLogsParams = ({
 final locationManagementLogsProvider =
     FutureProvider.family<List<LocationManagementLog>,
         LocationManagementLogsParams>((ref, params) async {
-      if (params.contribuyenteId.trim().isEmpty) {
-        return const <LocationManagementLog>[];
-      }
-
       final repository = ref.watch(inspectionLogRepositoryProvider);
       final now = DateTime.now();
       final dateTo = DateTime(now.year, now.month, now.day);
@@ -70,22 +66,6 @@ class InspectionLogState {
   final String? errorMessage;
   final String? feedbackMessage;
   final String? warningMessage;
-
-  InspectionLogState copyWith({
-    bool? isSubmitting,
-    bool? success,
-    String? errorMessage,
-    String? feedbackMessage,
-    String? warningMessage,
-  }) {
-    return InspectionLogState(
-      isSubmitting: isSubmitting ?? this.isSubmitting,
-      success: success ?? this.success,
-      errorMessage: errorMessage,
-      feedbackMessage: feedbackMessage,
-      warningMessage: warningMessage,
-    );
-  }
 }
 
 class InspectionLogNotifier extends StateNotifier<InspectionLogState> {
@@ -117,9 +97,9 @@ class InspectionLogNotifier extends StateNotifier<InspectionLogState> {
 
     try {
       final locationResult = await locationService.getManagementCoordinates();
-      final payloadWithLocation = payload.copyWith(
-        lat: locationResult.latitude,
-        long: locationResult.longitude,
+      final payloadWithLocation = payload.withCoordinates(
+        locationResult.latitude,
+        locationResult.longitude,
       );
 
       await repository.submitLog(payloadWithLocation);
@@ -184,9 +164,6 @@ class InspectionLogNotifier extends StateNotifier<InspectionLogState> {
     return error.toString();
   }
 
-  void reset() {
-    state = const InspectionLogState();
-  }
 }
 
 final inspectionLogProvider =

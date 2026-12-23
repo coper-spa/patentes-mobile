@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/theme/app_theme.dart';
+import '../ui/theme/app_colors.dart';
 import '../providers/app_providers.dart';
 import '../providers/auth_provider.dart';
 import 'home_shell.dart';
@@ -21,13 +21,13 @@ class LoginScreen extends ConsumerWidget {
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppTheme.appBackground,
+                color: AppColors.background,
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: <Color>[
-                    AppTheme.brandPrimarySoft.withValues(alpha: 0.22),
-                    AppTheme.appBackground,
+                    AppColors.primaryContainer.withValues(alpha: 0.22),
+                    AppColors.background,
                   ],
                 ),
               ),
@@ -40,7 +40,7 @@ class LoginScreen extends ConsumerWidget {
               width: 200,
               height: 200,
               decoration: BoxDecoration(
-                color: AppTheme.brandPrimary.withValues(alpha: 0.1),
+                color: AppColors.primary.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
             ),
@@ -75,7 +75,7 @@ class LoginScreen extends ConsumerWidget {
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(
-                                color: AppTheme.brandPrimarySoft
+                                color: AppColors.primaryContainer
                                     .withValues(alpha: 0.24),
                               ),
                             ),
@@ -85,7 +85,7 @@ class LoginScreen extends ConsumerWidget {
                               errorBuilder: (_, __, ___) => const Icon(
                                 Icons.account_balance,
                                 size: 52,
-                                color: AppTheme.brandPrimary,
+                                color: AppColors.primary,
                               ),
                             ),
                           ),
@@ -94,7 +94,7 @@ class LoginScreen extends ConsumerWidget {
                             appConfig.appTitle,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              color: AppTheme.brandPrimary,
+                              color: AppColors.primary,
                               fontSize: 26,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.5,
@@ -123,10 +123,10 @@ class LoginScreen extends ConsumerWidget {
                                       }
                                     },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.brandPrimary,
+                                backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
                                 disabledBackgroundColor:
-                                    AppTheme.brandPrimarySoft,
+                                    AppColors.primaryContainer,
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 18),
                                 elevation: 0,
@@ -140,7 +140,7 @@ class LoginScreen extends ConsumerWidget {
                                       width: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: AppTheme.brandPrimary,
+                                        color: AppColors.primary,
                                       ),
                                     )
                                   : const Row(

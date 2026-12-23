@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/app_providers.dart';
 import '../providers/auth_provider.dart';
-import '../providers/calendar_provider.dart';
 import '../providers/route_map_provider.dart';
 import '../providers/dashboard_provider.dart';
 import '../screens/calendar_screen.dart';
@@ -173,7 +172,6 @@ class AppHamburgerDrawer extends ConsumerWidget {
                       .read(inspectorGroupSessionProvider.notifier)
                       .setActiveGroupId(selected);
                   ref.invalidate(routeMapProvider);
-                  ref.invalidate(calendarProvider);
                   ref.invalidate(dashboardProvider);
 
                   if (!context.mounted) {

@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/config/app_config.dart';
 import '../models/app_update_info.dart';
-import '../core/theme/app_theme.dart';
+import '../ui/theme/app_colors.dart';
 import '../providers/app_providers.dart';
 import '../providers/auth_provider.dart';
 import 'home_shell.dart';
@@ -129,7 +129,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   Widget _buildLoading(AppConfig appConfig) {
     return Scaffold(
       body: Container(
-        color: AppTheme.appBackground,
+        color: AppColors.background,
         child: Center(
           child: FadeTransition(
             opacity: _fadeIn,
@@ -142,7 +142,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: AppTheme.brandPrimarySoft.withValues(alpha: 0.2),
+                      color: AppColors.primaryContainer.withValues(alpha: 0.2),
                     ),
                     boxShadow: <BoxShadow>[
                       BoxShadow(
@@ -159,7 +159,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     errorBuilder: (_, __, ___) => const Icon(
                       Icons.account_balance,
                       size: 64,
-                      color: AppTheme.brandPrimary,
+                      color: AppColors.primary,
                     ),
                   ),
                 ),
@@ -170,7 +170,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      AppTheme.brandPrimary,
+                      AppColors.primary,
                     ),
                   ),
                 ),
@@ -195,7 +195,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 const Icon(
                   Icons.system_update_rounded,
                   size: 64,
-                  color: AppTheme.brandPrimary,
+                  color: AppColors.primary,
                 ),
                 const SizedBox(height: 16),
                 Text(

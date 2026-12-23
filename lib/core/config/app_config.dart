@@ -1,5 +1,7 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import '../utils/date_time_formatter.dart';
+
 class AppConfig {
   const AppConfig({
     required this.appTitle,
@@ -121,9 +123,10 @@ class AppConfig {
   }
 
   String routeByDatePath(DateTime date) {
-    final formatted =
-        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-    return routeByDateEndpoint.replaceAll('{date}', formatted);
+    return routeByDateEndpoint.replaceAll(
+      '{date}',
+      DateTimeFormatter.isoDate(date),
+    );
   }
 
   String inspectionDetailPath(String inspectionId) {

@@ -8,15 +8,11 @@ import '../core/storage/inspector_group_storage.dart';
 import '../core/storage/secure_token_storage.dart';
 import 'inspector_group_session_state.dart';
 import '../repositories/auth_repository.dart';
-import '../repositories/impl/auth_repository_impl.dart';
-import '../repositories/impl/inspection_log_repository_impl.dart';
-import '../repositories/impl/inspector_repository_impl.dart';
 import '../repositories/inspection_log_repository.dart';
 import '../repositories/inspector_repository.dart';
 import '../services/app_update_service.dart';
 import '../services/auth_oauth_service.dart';
 import '../services/device_location_service.dart';
-import '../services/external_navigation_service.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) {
   final config = AppConfig.fromEnvironment();
@@ -37,7 +33,7 @@ final secureTokenStorageProvider = Provider<SecureTokenStorage>((ref) {
 });
 
 final inspectorGroupStorageProvider = Provider<InspectorGroupStorage>((ref) {
-  return SecureInspectorGroupStorage(ref.watch(secureStorageProvider));
+  return InspectorGroupStorage(ref.watch(secureStorageProvider));
 });
 
 final inspectorGroupSessionProvider =
@@ -56,7 +52,7 @@ final authOAuthServiceProvider = Provider<AuthOAuthService>((ref) {
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepositoryImpl(
+  return AuthRepository(
     config: ref.watch(appConfigProvider),
     httpClient: ref.watch(httpClientProvider),
     storage: ref.watch(secureTokenStorageProvider),
@@ -77,7 +73,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 });
 
 final inspectorRepositoryProvider = Provider<InspectorRepository>((ref) {
-  return InspectorRepositoryImpl(
+  return InspectorRepository(
     config: ref.watch(appConfigProvider),
     apiClient: ref.watch(apiClientProvider),
   );
@@ -86,20 +82,14 @@ final inspectorRepositoryProvider = Provider<InspectorRepository>((ref) {
 final inspectionLogRepositoryProvider = Provider<InspectionLogRepository>((
   ref,
 ) {
-  return InspectionLogRepositoryImpl(
+  return InspectionLogRepository(
     config: ref.watch(appConfigProvider),
     apiClient: ref.watch(apiClientProvider),
   );
 });
 
-final externalNavigationServiceProvider = Provider<ExternalNavigationService>((
-  ref,
-) {
-  return ExternalNavigationService();
-});
-
 final deviceLocationServiceProvider = Provider<DeviceLocationService>((ref) {
-  return GeolocatorDeviceLocationService();
+  return DeviceLocationService();
 });
 
 final appUpdateServiceProvider = Provider<AppUpdateService>((ref) {

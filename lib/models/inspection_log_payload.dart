@@ -1,3 +1,5 @@
+import '../core/utils/date_time_formatter.dart';
+
 class InspectionLogPayload {
   const InspectionLogPayload({
     this.patentArrearId,
@@ -27,34 +29,18 @@ class InspectionLogPayload {
   final double? lat;
   final double? long;
 
-  InspectionLogPayload copyWith({
-    String? patentArrearId,
-    String? visitableType,
-    String? visitableId,
-    String? arrearVisitAssignmentId,
-    String? arrearManagementTypeId,
-    String? managementStatus,
-    String? visitStateId,
-    DateTime? managedAt,
-    String? observation,
-    bool? hasEvidence,
-    double? lat,
-    double? long,
-    bool clearVisitStateId = false,
-  }) {
+  InspectionLogPayload withCoordinates(double? lat, double? long) {
     return InspectionLogPayload(
-      patentArrearId: patentArrearId ?? this.patentArrearId,
-      visitableType: visitableType ?? this.visitableType,
-      visitableId: visitableId ?? this.visitableId,
-      arrearVisitAssignmentId:
-          arrearVisitAssignmentId ?? this.arrearVisitAssignmentId,
-      arrearManagementTypeId:
-          arrearManagementTypeId ?? this.arrearManagementTypeId,
-      managementStatus: managementStatus ?? this.managementStatus,
-      visitStateId: clearVisitStateId ? null : (visitStateId ?? this.visitStateId),
-      managedAt: managedAt ?? this.managedAt,
-      observation: observation ?? this.observation,
-      hasEvidence: hasEvidence ?? this.hasEvidence,
+      patentArrearId: patentArrearId,
+      visitableType: visitableType,
+      visitableId: visitableId,
+      arrearVisitAssignmentId: arrearVisitAssignmentId,
+      arrearManagementTypeId: arrearManagementTypeId,
+      managementStatus: managementStatus,
+      visitStateId: visitStateId,
+      managedAt: managedAt,
+      observation: observation,
+      hasEvidence: hasEvidence,
       lat: lat ?? this.lat,
       long: long ?? this.long,
     );
@@ -65,7 +51,7 @@ class InspectionLogPayload {
       'arrear_visit_assignment_id': arrearVisitAssignmentId,
       'arrear_management_type_id': arrearManagementTypeId,
       'management_status': managementStatus,
-      'managed_at': _formatDate(managedAt),
+      'managed_at': DateTimeFormatter.isoDate(managedAt),
       'observation': observation,
     };
 
@@ -98,12 +84,5 @@ class InspectionLogPayload {
     }
 
     return payload;
-  }
-
-  static String _formatDate(DateTime value) {
-    final year = value.year.toString().padLeft(4, '0');
-    final month = value.month.toString().padLeft(2, '0');
-    final day = value.day.toString().padLeft(2, '0');
-    return '$year-$month-$day';
   }
 }

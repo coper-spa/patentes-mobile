@@ -3,7 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-import 'core/theme/app_theme.dart';
+import 'ui/theme/app_theme.dart';
 import 'providers/app_providers.dart';
 import 'screens/splash_screen.dart';
 

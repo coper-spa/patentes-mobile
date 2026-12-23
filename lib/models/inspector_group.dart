@@ -17,11 +17,4 @@ class InspectorGroup {
 
     return InspectorGroup(id: id, name: name);
   }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'id': id,
-      'name': name,
-    };
-  }
 }

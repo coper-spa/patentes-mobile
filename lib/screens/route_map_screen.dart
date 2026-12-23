@@ -4,12 +4,12 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
-import 'package:url_launcher/url_launcher.dart';
 
 import '../models/inspection_point.dart';
 import '../providers/app_providers.dart';
 import '../providers/auth_provider.dart';
 import '../providers/route_map_provider.dart';
+import '../services/external_navigation_service.dart';
 import '../ui/map/route_map_view.dart';
 import '../ui/widgets/bottom_action_sheet.dart';
 import '../ui/widgets/route_card.dart';
@@ -71,15 +71,15 @@ class _RouteMapScreenState extends ConsumerState<RouteMapScreen> {
     }
   }
 
-  Future<void> _openGoogleMaps(InspectionPoint point) async {
-    final uri = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=${point.latitude},${point.longitude}',
-    );
-
-    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _navigate(
+    Future<bool> Function(double, double) open,
+    InspectionPoint point,
+    String appName,
+  ) async {
+    final launched = await open(point.latitude, point.longitude);
     if (!launched && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir Google Maps.')),
+        SnackBar(content: Text('No se pudo abrir $appName.')),
       );
     }
   }
@@ -96,12 +96,8 @@ class _RouteMapScreenState extends ConsumerState<RouteMapScreen> {
       builder: (context) {
         return BottomActionSheet(
           point: point,
-          onGoogleMaps: () async => _openGoogleMaps(point),
-          onWaze: () async {
-            await ref
-                .read(externalNavigationServiceProvider)
-                .openWaze(point.latitude, point.longitude);
-          },
+          onGoogleMaps: () => _navigate(openGoogleMaps, point, 'Google Maps'),
+          onWaze: () => _navigate(openWaze, point, 'Waze'),
           onRegister: () {
             Navigator.of(context).pop();
             Navigator.of(this.context).push(

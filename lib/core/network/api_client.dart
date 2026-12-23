@@ -4,11 +4,6 @@ import 'package:http/http.dart' as http;
 
 import '../errors/app_exception.dart';
 
-typedef RefreshTokenCallback = Future<String?> Function();
-typedef AccessTokenProvider = Future<String?> Function();
-typedef InspectorSessionProvider = bool Function();
-typedef ActiveInspectorGroupProvider = String? Function();
-
 class ApiClient {
   ApiClient({
     required this.httpClient,
@@ -19,43 +14,42 @@ class ApiClient {
   });
 
   final http.Client httpClient;
-  final AccessTokenProvider getAccessToken;
-  final RefreshTokenCallback refreshAccessToken;
-  final InspectorSessionProvider isInspectorSession;
-  final ActiveInspectorGroupProvider getActiveInspectorGroupId;
+  final Future<String?> Function() getAccessToken;
+  final Future<String?> Function() refreshAccessToken;
+  final bool Function() isInspectorSession;
+  final String? Function() getActiveInspectorGroupId;
+
+  // Rutas que el backend filtra por grupo inspector (query param `inspector_group_id`).
+  static final _groupScopedPath = RegExp(
+    r'^/api/v1/(visit-assignments(/[^/]+(/evidences)?)?'
+    r'|management-logs(/[^/]+)?'
+    r'|contribuyentes/[^/]+/management-logs)$',
+  );
 
   Future<Map<String, dynamic>> getJson(Uri uri) async {
-    final resolvedUri = _withInspectorGroupQueryIfRequired(uri);
+    final resolvedUri = _withGroupQuery(uri);
     final response = await _sendAuthorized(
-      (headers) => httpClient.get(resolvedUri, headers: headers),
+      (token) => httpClient.get(resolvedUri, headers: _headers(token)),
     );
     return _decodeJsonObject(response.body);
-  }
-
-  Future<List<dynamic>> getJsonList(Uri uri) async {
-    final resolvedUri = _withInspectorGroupQueryIfRequired(uri);
-    final response = await _sendAuthorized(
-      (headers) => httpClient.get(resolvedUri, headers: headers),
-    );
-    return _decodeJsonList(response.body);
   }
 
   Future<Map<String, dynamic>> postJson(
     Uri uri,
     Map<String, dynamic> payload,
   ) async {
-    final resolvedUri = _withInspectorGroupQueryIfRequired(uri);
-    final resolvedPayload = _withInspectorGroupPayloadIfRequired(
-      uri,
-      payload,
-    );
+    final resolvedUri = _withGroupQuery(uri);
+    final body = <String, dynamic>{...payload};
+    if (isInspectorSession() && _path(uri) == '/api/v1/management-logs') {
+      body.putIfAbsent('inspector_group_id', _requireActiveGroupId);
+    }
+
     final response = await _sendAuthorized(
-      (headers) =>
-          httpClient.post(
-            resolvedUri,
-            headers: headers,
-            body: jsonEncode(resolvedPayload),
-          ),
+      (token) => httpClient.post(
+        resolvedUri,
+        headers: _headers(token),
+        body: jsonEncode(body),
+      ),
     );
     return _decodeJsonObject(response.body);
   }
@@ -66,170 +60,58 @@ class ApiClient {
     required String filePath,
     Map<String, String>? fields,
   }) async {
-    final resolvedUri = _withInspectorGroupQueryIfRequired(uri);
-    final token = await getAccessToken();
-    if (token == null || token.isEmpty) {
-      throw const AppException('No hay sesion activa.');
-    }
-
-    var response = await _sendMultipart(
-      resolvedUri,
-      token: token,
-      fileField: fileField,
-      filePath: filePath,
-      fields: fields,
-    );
-
-    if (response.statusCode == 401) {
-      final newToken = await refreshAccessToken();
-      if (newToken == null || newToken.isEmpty) {
-        throw const AppException(
-          'Sesion expirada. Inicia sesion nuevamente.',
-          statusCode: 401,
-        );
-      }
-
-      response = await _sendMultipart(
-        resolvedUri,
-        token: newToken,
-        fileField: fileField,
-        filePath: filePath,
-        fields: fields,
-      );
-    }
-
-    final body = await response.stream.bytesToString();
-
-    if (response.statusCode < 200 || response.statusCode > 299) {
-      throw AppException(
-        'Error de API: $body',
-        statusCode: response.statusCode,
-      );
-    }
-
-    if (body.trim().isEmpty) {
-      return <String, dynamic>{};
-    }
-
-    return _decodeJsonObject(body);
+    final resolvedUri = _withGroupQuery(uri);
+    final response = await _sendAuthorized((token) async {
+      // Un MultipartRequest no se puede reenviar: se arma uno nuevo en cada intento.
+      final request = http.MultipartRequest('POST', resolvedUri)
+        ..headers.addAll(_headers(token, json: false))
+        ..fields.addAll(fields ?? const <String, String>{})
+        ..files.add(await http.MultipartFile.fromPath(fileField, filePath));
+      return http.Response.fromStream(await httpClient.send(request));
+    });
+    return _decodeJsonObject(response.body);
   }
 
-  Uri _withInspectorGroupQueryIfRequired(Uri uri) {
-    if (!_needsInspectorGroupInQuery(uri)) {
+  Uri _withGroupQuery(Uri uri) {
+    if (!isInspectorSession() || !_groupScopedPath.hasMatch(_path(uri))) {
       return uri;
     }
 
-    final groupId = _requireActiveInspectorGroupId();
-    final query = Map<String, String>.from(uri.queryParameters);
-    query.putIfAbsent('inspector_group_id', () => groupId);
-    return uri.replace(queryParameters: query);
+    return uri.replace(
+      queryParameters: <String, String>{
+        'inspector_group_id': _requireActiveGroupId(),
+        ...uri.queryParameters,
+      },
+    );
   }
 
-  Map<String, dynamic> _withInspectorGroupPayloadIfRequired(
-    Uri uri,
-    Map<String, dynamic> payload,
-  ) {
-    if (!_needsInspectorGroupInBody(uri)) {
-      return payload;
-    }
-
-    final groupId = _requireActiveInspectorGroupId();
-    final mapped = Map<String, dynamic>.from(payload);
-    mapped.putIfAbsent('inspector_group_id', () => groupId);
-    return mapped;
-  }
-
-  String _requireActiveInspectorGroupId() {
-    if (!isInspectorSession()) {
-      return '';
-    }
-
+  String _requireActiveGroupId() {
     final groupId = getActiveInspectorGroupId()?.trim();
     if (groupId == null || groupId.isEmpty) {
       throw const AppException(
         'Debes seleccionar un grupo inspector activo para continuar.',
       );
     }
-
     return groupId;
   }
 
-  bool _needsInspectorGroupInQuery(Uri uri) {
-    if (!isInspectorSession()) {
-      return false;
-    }
-
-    final path = _normalizedPath(uri.path);
-
-    final isVisitAssignmentsList = path == '/api/v1/visit-assignments';
-    final isVisitAssignmentsDetail = RegExp(
-      r'^/api/v1/visit-assignments/[^/]+$',
-    ).hasMatch(path);
-    final isVisitAssignmentEvidences = RegExp(
-      r'^/api/v1/visit-assignments/[^/]+/evidences$',
-    ).hasMatch(path);
-    final isManagementLogsList = path == '/api/v1/management-logs';
-    final isManagementLogsDetail = RegExp(
-      r'^/api/v1/management-logs/[^/]+$',
-    ).hasMatch(path);
-    final isContribuyenteManagementLogs = RegExp(
-      r'^/api/v1/contribuyentes/[^/]+/management-logs$',
-    ).hasMatch(path);
-
-    return isVisitAssignmentsList ||
-        isVisitAssignmentsDetail ||
-        isVisitAssignmentEvidences ||
-        isManagementLogsList ||
-        isManagementLogsDetail ||
-        isContribuyenteManagementLogs;
+  String _path(Uri uri) {
+    final path = uri.path;
+    return path.length > 1 && path.endsWith('/')
+        ? path.substring(0, path.length - 1)
+        : path;
   }
 
-  bool _needsInspectorGroupInBody(Uri uri) {
-    if (!isInspectorSession()) {
-      return false;
-    }
-
-    final path = _normalizedPath(uri.path);
-    return path == '/api/v1/management-logs';
-  }
-
-  String _normalizedPath(String path) {
-    if (path.length > 1 && path.endsWith('/')) {
-      return path.substring(0, path.length - 1);
-    }
-
-    return path;
-  }
-
-  Future<http.StreamedResponse> _sendMultipart(
-    Uri uri, {
-    required String token,
-    required String fileField,
-    required String filePath,
-    Map<String, String>? fields,
-  }) async {
-    final request = http.MultipartRequest('POST', uri)
-      ..headers['Accept'] = 'application/json'
-      ..headers['Authorization'] = 'Bearer $token';
-
-    if (fields != null && fields.isNotEmpty) {
-      request.fields.addAll(fields);
-    }
-
-    request.files.add(await http.MultipartFile.fromPath(fileField, filePath));
-
-    return request.send();
-  }
-
+  /// Envía con el token vigente y, ante un 401, reintenta una vez con un token refrescado.
   Future<http.Response> _sendAuthorized(
-    Future<http.Response> Function(Map<String, String> headers) request,
+    Future<http.Response> Function(String token) send,
   ) async {
     final token = await getAccessToken();
     if (token == null || token.isEmpty) {
       throw const AppException('No hay sesion activa.');
     }
 
-    var response = await request(_headers(token));
+    var response = await send(token);
 
     if (response.statusCode == 401) {
       final newToken = await refreshAccessToken();
@@ -240,7 +122,7 @@ class ApiClient {
         );
       }
 
-      response = await request(_headers(newToken));
+      response = await send(newToken);
     }
 
     if (response.statusCode < 200 || response.statusCode > 299) {
@@ -253,34 +135,21 @@ class ApiClient {
     return response;
   }
 
-  Map<String, String> _headers(String token) {
+  Map<String, String> _headers(String token, {bool json = true}) {
     return <String, String>{
       'Accept': 'application/json',
-      'Content-Type': 'application/json',
+      if (json) 'Content-Type': 'application/json',
       'Authorization': 'Bearer $token',
     };
   }
 
   Map<String, dynamic> _decodeJsonObject(String source) {
-    if (source.isEmpty) {
+    if (source.trim().isEmpty) {
       return <String, dynamic>{};
     }
 
     final decoded = jsonDecode(source);
     if (decoded is! Map<String, dynamic>) {
-      throw const AppException('Respuesta invalida del servidor.');
-    }
-
-    return decoded;
-  }
-
-  List<dynamic> _decodeJsonList(String source) {
-    if (source.isEmpty) {
-      return <dynamic>[];
-    }
-
-    final decoded = jsonDecode(source);
-    if (decoded is! List<dynamic>) {
       throw const AppException('Respuesta invalida del servidor.');
     }
 

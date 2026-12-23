@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:math' as math;
 
 import '../core/utils/date_time_formatter.dart';
-import '../providers/app_providers.dart';
 import '../providers/inspection_detail_provider.dart';
+import '../services/external_navigation_service.dart';
 import '../widgets/error_state.dart';
 import '../widgets/loading_state.dart';
 import 'inspection_log_screen.dart';
@@ -268,9 +268,16 @@ class InspectionDetailScreen extends ConsumerWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () async {
-                        await ref
-                            .read(externalNavigationServiceProvider)
-                            .openWaze(inspection.latitude, inspection.longitude);
+                        final messenger = ScaffoldMessenger.of(context);
+                        final launched = await openWaze(
+                          inspection.latitude,
+                          inspection.longitude,
+                        );
+                        if (!launched) {
+                          messenger.showSnackBar(
+                            const SnackBar(content: Text('No se pudo abrir Waze.')),
+                          );
+                        }
                       },
                       icon: const Icon(Icons.navigation_rounded, size: 18),
                       label: const Text('Navegar'),

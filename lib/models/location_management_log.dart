@@ -1,3 +1,5 @@
+import 'json_utils.dart';
+
 class LocationManagementLog {
   const LocationManagementLog({
     required this.id,
@@ -24,23 +26,11 @@ class LocationManagementLog {
   final double? managementLongitude;
 
   factory LocationManagementLog.fromJson(Map<String, dynamic> json) {
-    final managementType = json['management_type'] is Map<String, dynamic>
-        ? json['management_type'] as Map<String, dynamic>
-        : <String, dynamic>{};
-    final arrearManagementType =
-      json['arrear_management_type'] is Map<String, dynamic>
-        ? json['arrear_management_type'] as Map<String, dynamic>
-        : <String, dynamic>{};
-    final user = json['user'] is Map<String, dynamic>
-        ? json['user'] as Map<String, dynamic>
-        : <String, dynamic>{};
+    final managementType = asMap(json['management_type']);
+    final arrearManagementType = asMap(json['arrear_management_type']);
+    final user = asMap(json['user']);
 
-    final rawManagementType = json['management_type'];
-    final fallbackStringType = rawManagementType is String
-        ? rawManagementType
-        : '';
-
-    final managementTypeName = _firstNonEmpty(<Object?>[
+    final managementTypeName = firstNonEmpty(<Object?>[
       managementType['label'],
       managementType['name'],
       arrearManagementType['label'],
@@ -50,17 +40,17 @@ class LocationManagementLog {
       json['arrear_management_type_name'],
     ]);
 
-    final managementTypeCode = _firstNonEmpty(<Object?>[
+    final managementTypeCode = firstNonEmpty(<Object?>[
       managementType['descriptor'],
       json['management_type_code'],
-      fallbackStringType,
+      if (json['management_type'] is String) json['management_type'],
     ]);
 
     return LocationManagementLog(
       id: (json['id'] ?? '').toString(),
       managementStatus: (json['management_status'] ?? json['status'] ?? '')
           .toString(),
-        managementTypeName: _toDisplayType(managementTypeName, managementTypeCode),
+      managementTypeName: displayType(managementTypeName, managementTypeCode),
       managementTypeCode: managementTypeCode,
       observation: (json['observation'] ?? json['comment'] ?? '').toString(),
       managedAt: DateTime.tryParse(
@@ -70,68 +60,12 @@ class LocationManagementLog {
           DateTime.now(),
       inspectorName: (user['name'] ?? json['managed_by_name'] ?? '').toString(),
       hasEvidence: (json['has_evidence'] as bool?) ?? false,
-      managementLatitude: _toDouble(
+      managementLatitude: toDouble(
         json['management_latitude'] ?? json['lat'] ?? json['latitude'],
       ),
-      managementLongitude: _toDouble(
+      managementLongitude: toDouble(
         json['management_longitude'] ?? json['long'] ?? json['longitude'],
       ),
     );
-  }
-
-  static String _firstNonEmpty(List<Object?> candidates) {
-    for (final value in candidates) {
-      final asText = (value ?? '').toString().trim();
-      if (asText.isNotEmpty) {
-        return asText;
-      }
-    }
-    return '';
-  }
-
-  static String _toDisplayType(String labelCandidate, String codeCandidate) {
-    final label = labelCandidate.trim();
-    if (label.isNotEmpty) {
-      return label;
-    }
-
-    final code = codeCandidate.trim();
-    if (code.isEmpty) {
-      return '';
-    }
-
-    final normalized = code
-        .replaceAll(RegExp(r'^[a-z]+[\\._-]'), '')
-        .replaceAll('_', ' ')
-        .replaceAll('-', ' ')
-        .trim();
-
-    if (normalized.isEmpty) {
-      return code;
-    }
-
-    return normalized
-        .split(RegExp(r'\s+'))
-        .map((word) => word.isEmpty
-            ? word
-            : '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}')
-        .join(' ');
-  }
-
-  static double? _toDouble(Object? value) {
-    if (value == null) {
-      return null;
-    }
-
-    if (value is num) {
-      return value.toDouble();
-    }
-
-    final asText = value.toString().trim().replaceAll(',', '.');
-    if (asText.isEmpty) {
-      return null;
-    }
-
-    return double.tryParse(asText);
   }
 }

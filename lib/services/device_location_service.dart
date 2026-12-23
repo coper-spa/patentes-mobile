@@ -14,12 +14,7 @@ class DeviceLocationResult {
   final String? warningMessage;
 }
 
-abstract class DeviceLocationService {
-  Future<DeviceLocationResult> getManagementCoordinates();
-}
-
-class GeolocatorDeviceLocationService implements DeviceLocationService {
-  @override
+class DeviceLocationService {
   Future<DeviceLocationResult> getManagementCoordinates() async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
@@ -65,9 +60,9 @@ class GeolocatorDeviceLocationService implements DeviceLocationService {
       }
     }
 
-    final lat = position.latitude;
-    final long = position.longitude;
-
-    return DeviceLocationResult(latitude: lat, longitude: long);
+    return DeviceLocationResult(
+      latitude: position.latitude,
+      longitude: position.longitude,
+    );
   }
 }
