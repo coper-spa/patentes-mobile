@@ -14,18 +14,18 @@ final inspectionDetailProvider = FutureProvider.family<InspectionPoint, String>(
   },
 );
 
-final managementTypesProvider = FutureProvider<List<LookupOption>>((ref) async {
+final managementTypesProvider = FutureProvider.autoDispose<List<LookupOption>>((ref) async {
   final repository = ref.watch(inspectionLogRepositoryProvider);
   return repository.getManagementTypes();
 });
 
 final managementStatusesProvider =
-    FutureProvider<List<LookupOption>>((ref) async {
+    FutureProvider.autoDispose<List<LookupOption>>((ref) async {
       final repository = ref.watch(inspectionLogRepositoryProvider);
       return repository.getManagementStatuses();
     });
 
-final visitStatesProvider = FutureProvider<List<LookupOption>>((ref) async {
+final visitStatesProvider = FutureProvider.autoDispose<List<LookupOption>>((ref) async {
   final repository = ref.watch(inspectionLogRepositoryProvider);
   return repository.getVisitStates();
 });
