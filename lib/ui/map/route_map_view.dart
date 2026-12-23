@@ -15,6 +15,7 @@ class RouteMapView extends StatelessWidget {
     required this.mapController,
     required this.onPointTap,
     this.selectedPointId,
+    this.cartoApiKey = '',
   });
 
   final List<InspectionPoint> points;
@@ -22,6 +23,7 @@ class RouteMapView extends StatelessWidget {
   final MapController mapController;
   final ValueChanged<InspectionPoint> onPointTap;
   final String? selectedPointId;
+  final String cartoApiKey;
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +38,11 @@ class RouteMapView extends StatelessWidget {
       ),
       children: <Widget>[
         TileLayer(
+          // CARTO exige ?key= en cada tile: https://carto.com/basemaps/apikey
           urlTemplate:
-              'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+              'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
+              '${cartoApiKey.isEmpty ? '' : '?key=${Uri.encodeQueryComponent(cartoApiKey)}'}',
           retinaMode: RetinaMode.isHighDensity(context),
-          subdomains: const <String>['a', 'b', 'c', 'd'],
           userAgentPackageName: 'com.example.inspectores_municipales_app',
         ),
         if (points.isNotEmpty)

@@ -34,7 +34,6 @@ class RouteMapScreen extends ConsumerStatefulWidget {
 }
 
 class _RouteMapScreenState extends ConsumerState<RouteMapScreen> {
-  static const _fallbackCenter = LatLng(-33.4513, -70.6653);
 
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _mapController = MapController();
@@ -146,7 +145,10 @@ class _RouteMapScreenState extends ConsumerState<RouteMapScreen> {
                   georeferencedPoints.first.latitude,
                   georeferencedPoints.first.longitude,
                 )
-              : _fallbackCenter;
+              : LatLng(
+                  ref.read(appConfigProvider).mapDefaultLat,
+                  ref.read(appConfigProvider).mapDefaultLng,
+                );
 
             final rawDateLabel =
               DateFormat("EEEE d 'de' MMMM", 'es').format(targetDay);
@@ -161,6 +163,7 @@ class _RouteMapScreenState extends ConsumerState<RouteMapScreen> {
                   selectedPointId: _selectedPointId,
                   mapController: _mapController,
                   onPointTap: _openPointSheet,
+                  cartoApiKey: ref.read(appConfigProvider).cartoApiKey,
                 ),
               ),
               Positioned(

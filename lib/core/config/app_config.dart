@@ -22,6 +22,9 @@ class AppConfig {
     required this.managementStatusesEndpoint,
     required this.visitStatesEndpoint,
     required this.contribuyenteManagementLogsEndpoint,
+    required this.cartoApiKey,
+    required this.mapDefaultLat,
+    required this.mapDefaultLng,
   });
 
   final String appTitle;
@@ -48,6 +51,13 @@ class AppConfig {
   final String managementStatusesEndpoint;
   final String visitStatesEndpoint;
   final String contribuyenteManagementLogsEndpoint;
+
+  // Opcional: sin llave CARTO entrega tiles con marca de agua "API KEY REQUIRED".
+  final String cartoApiKey;
+
+  // Centro del mapa cuando la ruta no trae puntos.
+  final double mapDefaultLat;
+  final double mapDefaultLng;
 
   factory AppConfig.fromEnvironment() {
     return AppConfig(
@@ -86,6 +96,10 @@ class AppConfig {
         'API_CONTRIBUYENTE_MANAGEMENT_LOGS_ENDPOINT',
         defaultValue: '/api/v1/contribuyentes/{contribuyenteId}/management-logs',
       ),
+      cartoApiKey: _readValue('CARTO_API_KEY'),
+      // Por defecto, Plaza de Armas de San Bernardo.
+      mapDefaultLat: _readDouble('MAP_DEFAULT_LAT', -33.5922),
+      mapDefaultLng: _readDouble('MAP_DEFAULT_LNG', -70.6997),
     );
   }
 
@@ -96,6 +110,10 @@ class AppConfig {
     }
 
     return String.fromEnvironment(key, defaultValue: defaultValue).trim();
+  }
+
+  static double _readDouble(String key, double defaultValue) {
+    return double.tryParse(_readValue(key)) ?? defaultValue;
   }
 
   Uri apiUri(String path) {
